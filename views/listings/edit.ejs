@@ -1,0 +1,48 @@
+<% layout("/layouts/boilerplate") %>
+<body>
+    <div class="row">
+        <div class="col-8 offset-2">
+    <h2>EDIT Listing</h2>
+    <form action="/listing/<%= listing._id %>?_method=PUT" method="POST" novalidate class="needs-validation">
+        <div>
+            <label for="title" class="form-label">Title:</label>
+            <input type="text" value="<%= listing.title %>" name="listing[title]"class="form-control" required>
+            <div class="valid-feedback">TITLE LOOKS GOOD !</div>
+        </div>
+        <br>
+        <div>
+            <label for="description"class="form-label">Description:</label>
+            <textarea  name="listing[description]" class="form-control"required><%= listing.description %></textarea>
+            <div class="invalid-feedback">DESCRIPTION SHOULD BE VALID</div>
+        </div>
+        <br>
+        <div>
+            <label for="image"class="form-label">Image URL:</label>
+            <input type="text" value="<%= listing.image.url %>" name="listing[image]" class="form-control" required>
+
+        </div>
+        <div class="row ">
+        <div class="col-md-4">
+            <label for="price"class="form-label">Price:</label>
+            <input type="number" value="<%= listing.price %>"    name="listing[price]"class="form-control"  required>
+            <div class="invalid-feedback">PRICE SHOULD BE VALID</div>
+        </div>
+        <br>
+         <div class="col-md-8">
+            <label for="country"class="form-label">Country:</label>
+            <input type="text" value="<%= listing.country %>" name="listing[country]"class="form-control" required>
+            <div class="invalid-feedback">COUNTRY NAME SHOULD BE VALID</div>
+        </div>
+        </div>
+        <br>
+        <div>
+            <label for="location"class="form-label">Location:</label>
+            <input type="text" value="<%= listing.location %>" name="listing[location]" class="form-control"required>
+            <div class="invalid-feedback">LOCATION SHOULD BE VALID</div>
+        </div> 
+        <br>
+        <button type="submit" class="btn btn-dark edit-btn">Update Listing</button>
+    </form>
+    </div>
+    </div>
+</body>

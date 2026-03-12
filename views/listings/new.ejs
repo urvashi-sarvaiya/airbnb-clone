@@ -1,0 +1,49 @@
+<% layout("/layouts/boilerplate") %>
+<body>
+    <div class="row">
+        <div class="col-8 offset-2">
+            <h2>Create New Listing</h2>
+            <form action="/listing" method="POST" novalidate class="needs-validation">
+                <div>
+                    <label for="title" class="form-label">Title:</label>
+                    <input type="text" name="listing[title]" class="form-control" placeholder="ENTER TITLE" required>
+                    <div class="valid-feedback">TITLE LOOKS GOOD !</div>
+                </div>
+                <br>
+                <div>
+                    <label for="description" class="form-label">Description:</label>
+                    <textarea  name="listing[description]" class="form-control" placeholder="ENTER DESCRIPTION" required></textarea>
+                    <div class="invalid-feedback">DESCRIPTION SHOULD BE VALID</div>
+                </div>
+                <br>
+                <div>
+                <label for="image"class="form-label">Image URL:</label>
+                <input type="text" name="listing[image]" class="form-control" placeholder="ENTER IMG" >
+                </div>
+                <br>
+        <div class="row">
+            <div class="mb-3 col-md-4">
+                <label for="price"class="form-label">Price:</label>
+                <input   name="listing[price]" class="form-control" placeholder="ENTER PRICE" required>
+                <div class="invalid-feedback">PRICE SHOULD BE VALID</div>
+            </div>
+            <br>
+            <div class="mb-3 col-md-8">
+                <label for="country"class="form-label">Country:</label>
+                <input type="text" name="listing[country]" class="form-control" placeholder="ENTER COUNTRY" required>
+                <div class="invalid-feedback">COUNTRY NAME SHOULD BE VALID</div>
+            </div>
+        </div>
+            <br>
+            <div>
+                <label for="location"class="form-label">Location:</label>
+                <input type="text" name="listing[location]"class="form-control" placeholder="ENTER LOCTION" required>
+                <div class="invalid-feedback">LOCATION SHOULD BE VALID</div>
+            </div> 
+            <br>
+            <button type="submit" class="btn btn-dark add-btn">Create Listing</button>
+            <br><br>
+            </form>
+        </div>
+    </div>
+</body>
