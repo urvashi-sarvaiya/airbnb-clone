@@ -1,162 +1,90 @@
+
+if (process.env.NODE_ENV != "production") {
+    require('dotenv').config();
+}
+
 const express = require("express");
 const app = express();
 const mongoose = require("mongoose");
-const Listing = require("./models/listing.js");
 const path = require("path");
-const wrapasync = require("./utils/wrapasync.js")
 const ExpressError = require("./utils/ExpressError.js");
-const {listingSchema} = require("./schema.js");
-app.set("view engine" , "ejs");
-app.set("views", path.join(__dirname,"views"));
-app.use(express.urlencoded({extended : true}));
-const methodOverride = require("method-override"); 
-app.use(methodOverride("_method"));
+const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
+const session = require("express-session");
+const flash = require('connect-flash');
+const passport = require("passport");
+const LocalStrategy = require("passport-local");
+const User = require("./models/user.js");
+
+// ✅ ROUTES IMPORT (MOVE HERE)
+const listingRouter = require("./routes/listing.js");
+const reviewRouter = require("./routes/review.js");
+const userRouter = require("./routes/user.js");
+
+// VIEW ENGINE
+app.set("view engine", "ejs");
+app.set("views", path.join(__dirname, "views"));
 app.engine('ejs', ejsMate);
 
-app.use(express.static(path.join(__dirname , "/public")));
+// MIDDLEWARE
+app.use(express.urlencoded({ extended: true }));
+app.use(methodOverride("_method"));
+app.use(express.static(path.join(__dirname, "/public")));
 
-async function main() 
-{
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust") 
+// DATABASE
+async function main() {
+    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
 }
-
-
 main()
-.then(()=> {
-    console.log("DB IS CONNECTED !")
-})
-.catch((err) => 
-{
-    console.log(err);
-});
+    .then(() => console.log("DB IS CONNECTED !"))
+    .catch((err) => console.log(err));
 
-const validatelisting = (req, res, next) => {
-    let result = listingSchema.validate(req.body);
-
-    if (result.error) {
-        throw new ExpressError(400, result.error.details[0].message);
-    } else {
-        next();
+// SESSION
+app.use(session({
+    secret: "mysupersecretcode",
+    resave: false,
+    saveUninitialized: true,
+    cookie: {
+        expires: Date.now() + 7 * 24 * 60 * 60 * 1000,
+        maxAge: 7 * 24 * 60 * 60 * 1000,
+        httpOnly: true,
     }
-};
-
-app.listen(8080,() =>
-{
-    console.log("listening at port 8080");
-})
-
-app.get("/" ,(req,res) =>
-{
-    res.send("hello i am root !")
-})
-
-// app.get("/testListing" ,async (req,res) =>
-// {
-//     let sampleListing = new Listing({
-//         title : "my new villa",
-//         description : "by the beach",
-//         price : 1200,
-//         location : "calangute , goa",
-//         country : "india",
-//     })
-//     await sampleListing.save();
-//     console.log("sample was saved");
-//     res.send("working");
-// })
-
-
-//INDEX ROUTE
-
-app.get("/listing" ,wrapasync(async (req,res) =>
-{
-    let allListing = await Listing.find({});
-    res.render("listings/index",{allListing});
-}) )
-
-
-
-//NEW ROUTE
-
-app.get("/listing/new" ,(req,res) =>
-{
-    res.render("listings/new.ejs");
-})
-
-//SHOW ROUTE
-
-app.get("/listing/:id" ,wrapasync(async (req,res) =>
-{
-    let {id} = req.params;
-    let listing = await Listing.findById(id);
-    if(!listing){
-        throw new ExpressError(404,"Listing Not Found");
-    }
-    res.render("listings/show.ejs",{listing});
-}) )
-
-//CREATE ROUTE
-app.post("/listing", validatelisting, wrapasync(async (req, res) => {
-
-    let listingData = req.body.listing;
-
-    listingData.image = {
-        filename: "listingimage",
-        url: listingData.image
-    };
-
-    const newListing = new Listing(listingData);
-
-    await newListing.save();
-
-    res.redirect("/listing");
 }));
 
+app.use(flash());
 
+// PASSPORT
+app.use(passport.initialize());
+app.use(passport.session());
 
+passport.use(new LocalStrategy(User.authenticate()));
+passport.serializeUser(User.serializeUser());
+passport.deserializeUser(User.deserializeUser());
 
-//EDIT ROUTE
-app.get("/listing/:id/edit" , wrapasync(async (req,res) =>
-{
-    let {id} = req.params;
-    let listing = await Listing.findById(id);
-    res.render("listings/edit.ejs",{listing});
-    if(!listing){
-    throw new ExpressError(404,"Listing Not Found");
-}
-}))
+// GLOBAL VARIABLES
+app.use((req, res, next) => {
+    res.locals.success = req.flash("success");
+    res.locals.error = req.flash("error");
+    res.locals.currUser = req.user;
+    next();
+});
 
-//UPDATE ROUTE  
-app.put("/listing/:id",validatelisting,wrapasync(async (req, res) => {
-    let { id } = req.params;
+// ✅ ROUTES USE (AFTER REQUIRE)
+app.use("/listings", listingRouter);
+app.use("/listings/:id/review", reviewRouter);
+app.use("/", userRouter);
 
-    let updatedData = req.body.listing;
-
-    // create correct image object
-    updatedData.image = {
-        filename: "listingimage",
-        url: req.body.listing.image
-    };
-
-    await Listing.findByIdAndUpdate(id, updatedData);
-
-    res.redirect(`/listing/${id}`);
-}) );
-
-//DELETE ROUTE
-app.delete("/listing/:id" ,wrapasync(async (req,res) =>
-{
-    let {id} = req.params;
-    await Listing.findByIdAndDelete(id);
-    res.redirect("/listing");
-}) )
-
+// ERROR HANDLER
 app.all(/.*/, (req, res, next) => {
     next(new ExpressError(404, "Page Not Found"));
 });
 
 app.use((err, req, res, next) => {
     let { statusCode = 500, message = "Something went wrong!" } = err;
-
     res.status(statusCode).render("error.ejs", { message });
+});
+
+// SERVER
+app.listen(8080, () => {
+    console.log("listening at port 8080");
 });
