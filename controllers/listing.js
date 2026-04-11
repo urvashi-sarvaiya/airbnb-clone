@@ -1,6 +1,9 @@
 const Listing = require("../models/listing")
 const ExpressError = require("../utils/ExpressError.js");
 
+// Escapes regex metacharacters so user input is treated as plain text.
+const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+
 
 
 // module.exports.index = async (req,res) =>
@@ -8,19 +11,50 @@ const ExpressError = require("../utils/ExpressError.js");
 //     let allListing = await Listing.find({});
 //     res.render("listings/index",{allListing});
 // }
-module.exports.index = async (req, res) => {
-    let filter = {};
+module.exports.index = async (req, res, next) => {
+    try {
+        console.log("[GET /listings] req.query:", req.query);
 
-    if (req.query.category) {
-        filter.category = req.query.category;
+        // Read query params from /listings?search=...&category=...
+        const { search = "", category = "" } = req.query;
+
+        // Build dynamic MongoDB filter.
+        const filter = {};
+
+        // Apply category filter if present.
+        if (category.trim()) {
+            filter.category = category.trim();
+        }
+
+        // Apply case-insensitive regex search across title, location, country.
+        if (search.trim()) {
+            const safeSearchText = escapeRegex(search.trim());
+            filter.$or = [
+                { title: { $regex: safeSearchText, $options: "i" } },
+                { location: { $regex: safeSearchText, $options: "i" } },
+                { country: { $regex: safeSearchText, $options: "i" } },
+            ];
+        }
+
+        console.log("[GET /listings] mongo filter:", filter);
+
+        // Both filters apply together automatically when both are present.
+        const allListing = await Listing.find(filter);
+        const noResults = allListing.length === 0;
+
+        if (noResults && (search.trim() || category.trim())) {
+            req.flash("error", "No listings found for your search/filter.");
+        }
+
+        return res.render("listings/index", {
+            allListing,
+            noResults,
+            searchQuery: search,
+            selectedCategory: category,
+        });
+    } catch (err) {
+        return next(err);
     }
-
-    const allListing = await Listing.find(filter);
-
-    res.render("listings/index.ejs", { 
-        allListing,
-        selectedCategory: req.query.category || ""
-    });
 };
 module.exports.renderNewForm = (req,res) =>
 {

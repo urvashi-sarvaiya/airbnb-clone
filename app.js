@@ -17,7 +17,7 @@ const LocalStrategy = require("passport-local");
 const User = require("./models/user.js");
 
 // ✅ ROUTES IMPORT (MOVE HERE)
-const listingRouter = require("./routes/listing.js");
+const listingRoutes = require("./routes/listing.js");
 const reviewRouter = require("./routes/review.js");
 const userRouter = require("./routes/user.js");
 
@@ -70,7 +70,7 @@ app.use((req, res, next) => {
 });
 
 // ✅ ROUTES USE (AFTER REQUIRE)
-app.use("/listings", listingRouter);
+app.use("/listings", listingRoutes);
 app.use("/listings/:id/review", reviewRouter);
 app.use("/", userRouter);
 
