@@ -31,11 +31,11 @@ const listingSchema = new Schema({
     type: {
         type: String,
         enum: ["Point"],
-        default: "Point"
+        required: true
     },
     coordinates: {
         type: [Number], // [lng, lat]
-        default: [77.209, 28.6139]
+        required: true
     }
 },
     category : {

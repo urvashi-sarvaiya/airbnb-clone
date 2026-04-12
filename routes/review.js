@@ -11,10 +11,15 @@ const reviewController = require("../controllers/review.js")
 
 
 //POST REVIEW ROUTE
-router.post("/", isLoggedIn,validatereview, wrapasync(reviewController.createReview));
+router.post("/",
+    isLoggedIn,
+    validatereview,
+    wrapasync(reviewController.createReview));
 
 //DELETE REVIEW ROUTE
-router.delete(("/:reviewId"),isLoggedIn,isReviewAuthor, wrapasync(reviewController.destroyReview));
-
+router.delete(("/:reviewId"),
+    isLoggedIn,
+    isReviewAuthor,
+    wrapasync(reviewController.destroyReview));
 
 module.exports= router;

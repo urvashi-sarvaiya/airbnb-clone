@@ -10,19 +10,20 @@ const { storage } = require("../cloudconfig.js");
 const upload = multer({ storage })
 
 router.route("/")
+
 //INDEX ROUTE
 .get(wrapasync(listingController.index) )
+
 //CREATE ROUTE
 .post(isLoggedIn,
      upload.single("listing[image]"),
      validatelisting,
       wrapasync(listingController.createListing));
 
-
 router.route("/new")
+
 //NEW ROUTE
 .get(isLoggedIn , listingController.renderNewForm);
-
 
 router.route("/:id")
 //SHOW ROUTE
@@ -37,8 +38,6 @@ router.route("/:id")
 .delete(isLoggedIn,
       isOwner ,
       wrapasync(listingController.destroyListing) );
-
-
 
 //EDIT ROUTE
 router.get("/:id/edit",

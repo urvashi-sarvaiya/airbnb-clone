@@ -1,7 +1,4 @@
-
-if (process.env.NODE_ENV != "production") {
-    require('dotenv').config();
-}
+require("dotenv").config();
 
 const express = require("express");
 const app = express();
@@ -11,6 +8,7 @@ const ExpressError = require("./utils/ExpressError.js");
 const methodOverride = require("method-override");
 const ejsMate = require("ejs-mate");
 const session = require("express-session");
+const MongoStore = require('connect-mongo').default;
 const flash = require('connect-flash');
 const passport = require("passport");
 const LocalStrategy = require("passport-local");
@@ -33,15 +31,30 @@ app.use(express.static(path.join(__dirname, "/public")));
 
 // DATABASE
 async function main() {
-    await mongoose.connect("mongodb://127.0.0.1:27017/wanderlust");
-}
+    await mongoose.connect(process.env.ATLASDB_URL)
+    console.log("Database Connected");
+    }{
+    dbName: "wanderlust"
+    };
+
 main()
     .then(() => console.log("DB IS CONNECTED !"))
     .catch((err) => console.log(err));
 
 // SESSION
-app.use(session({
-    secret: "mysupersecretcode",
+const store = MongoStore.create({
+    mongoUrl: process.env.ATLASDB_URL,
+    touchAfter: 24 * 60 * 60, // time period in seconds
+    crypto: {
+        secret: process.env.SECRET
+    }
+});
+store.on("error", function (e) {
+    console.log("SESSION STORE ERROR", e);
+});
+const sessionOptions = {
+    store,
+    secret: process.env.SECRET,
     resave: false,
     saveUninitialized: true,
     cookie: {
@@ -49,8 +62,9 @@ app.use(session({
         maxAge: 7 * 24 * 60 * 60 * 1000,
         httpOnly: true,
     }
-}));
+};
 
+app.use(session(sessionOptions));
 app.use(flash());
 
 // PASSPORT

@@ -1,4 +1,13 @@
 <% layout("/layouts/boilerplate") %>
+<link href="https://cdn.maptiler.com/maptiler-sdk-js/v2.2.0/maptiler-sdk.css" rel="stylesheet" />
+<style>
+    #map {
+        height: 400px;
+        width: 100%;
+        border-radius: 12px;
+        border: 1px solid #ddd;
+    }
+</style>
 <body>
     <div class="row">
         <div class="col-8 offset-2">
@@ -39,7 +48,17 @@
                 <label for="location"class="form-label">Location:</label>
                 <input type="text" name="listing[location]"class="form-control" placeholder="ENTER LOCTION" required>
                 <div class="invalid-feedback">LOCATION SHOULD BE VALID</div>
-            </div> 
+            </div>
+            <br>
+            <div>
+                <label class="form-label">Choose exact spot on map:</label>
+                <div id="map"></div>
+                <div class="form-text">Click on the map or drag marker to set latitude and longitude.</div>
+            </div>
+
+            <input type="hidden" name="listing[lat]" id="lat" required>
+            <input type="hidden" name="listing[lng]" id="lng" required>
+
             <br>
             <button type="submit" class="btn btn-dark add-btn">Create Listing</button>
             <br><br>
@@ -47,3 +66,48 @@
         </div>
     </div>
 </body>
+<script src="https://cdn.maptiler.com/maptiler-sdk-js/v2.2.0/maptiler-sdk.umd.min.js"></script>
+<script>
+    (() => {
+        const mapToken = "<%= mapToken %>";
+        const mapContainer = document.getElementById("map");
+        const latInput = document.getElementById("lat");
+        const lngInput = document.getElementById("lng");
+
+        const fallbackCenter = [77.209, 28.6139];
+
+        const setLatLngInputs = (lngLat) => {
+            latInput.value = Number(lngLat.lat).toFixed(6);
+            lngInput.value = Number(lngLat.lng).toFixed(6);
+        };
+
+        if (!mapToken) {
+            mapContainer.innerHTML = '<div class="alert alert-warning mt-2 mb-0">Map is unavailable. Please set MAP_TOKEN in your environment.</div>';
+            return;
+        }
+
+        maptilersdk.config.apiKey = mapToken;
+
+        const map = new maptilersdk.Map({
+            container: "map",
+            style: maptilersdk.MapStyle.STREETS,
+            center: fallbackCenter,
+            zoom: 4,
+        });
+
+        const marker = new maptilersdk.Marker({ draggable: true })
+            .setLngLat(fallbackCenter)
+            .addTo(map);
+
+        setLatLngInputs({ lng: fallbackCenter[0], lat: fallbackCenter[1] });
+
+        map.on("click", (event) => {
+            marker.setLngLat(event.lngLat).addTo(map);
+            setLatLngInputs(event.lngLat);
+        });
+
+        marker.on("dragend", () => {
+            setLatLngInputs(marker.getLngLat());
+        });
+    })();
+</script>

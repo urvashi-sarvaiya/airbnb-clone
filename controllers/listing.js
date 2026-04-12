@@ -1,5 +1,6 @@
 const Listing = require("../models/listing")
 const ExpressError = require("../utils/ExpressError.js");
+const axios = require("axios");
 
 // Escapes regex metacharacters so user input is treated as plain text.
 const escapeRegex = (value = "") => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -58,7 +59,7 @@ module.exports.index = async (req, res, next) => {
 };
 module.exports.renderNewForm = (req,res) =>
 {
-    res.render("listings/new.ejs");
+    res.render("listings/new.ejs", { mapToken: process.env.MAP_TOKEN || "" });
 }
 
 module.exports.showListing=async (req,res) =>
@@ -78,25 +79,65 @@ module.exports.showListing=async (req,res) =>
         return res.redirect("/listings");
     }
 
-    res.render("listings/show.ejs",{listing});
+    console.log("MAP_TOKEN:", process.env.MAP_TOKEN);
+
+    res.render("listings/show", {
+        listing,
+        mapToken: process.env.MAP_TOKEN,
+    });
 }
 
 module.exports.createListing = async (req, res) => {
-    let listingData = req.body.listing;
+    try {
+        const listingData = req.body.listing;
+        const locationText = `${listingData.location || ""}, ${listingData.country || ""}`.trim();
 
-    if (req.file) {
-        let url = req.file.path;
-        let filename = req.file.filename;
-        listingData.image = {
-            filename,
-            url
+        if (!locationText || locationText === ",") {
+            req.flash("error", "Invalid location");
+            return res.redirect("/listings/new");
+        }
+
+        const mapToken = process.env.MAP_TOKEN;
+        if (!mapToken) {
+            req.flash("error", "Map service is not configured.");
+            return res.redirect("/listings/new");
+        }
+
+        const geoUrl = `https://api.maptiler.com/geocoding/${encodeURIComponent(locationText)}.json?key=${mapToken}`;
+        const response = await axios.get(geoUrl);
+        console.log("[Geocoding API]", response.data);
+
+        const coordinates = response.data?.features?.[0]?.geometry?.coordinates;
+        if (!Array.isArray(coordinates) || coordinates.length < 2) {
+            req.flash("error", "Invalid location");
+            return res.redirect("/listings/new");
+        }
+
+        if (req.file) {
+            let url = req.file.path;
+            let filename = req.file.filename;
+            listingData.image = {
+                filename,
+                url
+            };
+        }
+
+        const newListing = new Listing(listingData);
+        // GeoJSON coordinate order must be [lng, lat].
+        newListing.geometry = {
+            type: "Point",
+            coordinates: [Number(coordinates[0]), Number(coordinates[1])],
         };
+        newListing.owner = req.user._id;
+
+        await newListing.save();
+        req.flash("success", "new listing is created successfully");
+        return res.redirect("/listings");
+    } catch (err) {
+        console.error("[createListing geocoding error]", err.message);
+        req.flash("error", "Unable to fetch coordinates for the entered location.");
+        return res.redirect("/listings/new");
     }
-    const newListing = new Listing(listingData);
-    newListing.owner=req.user._id;
-    await newListing.save();
-    req.flash("success" ,"new listing is created successfully");
-    res.redirect("/listings");
 }
 
 module.exports.renderEditForm = async (req,res) =>

@@ -1,4 +1,7 @@
 {
+  "engines": {
+    "node": "24.13.1"
+  },
   "name": "major-projects",
   "version": "1.0.0",
   "description": "",
@@ -11,8 +14,10 @@
   "license": "ISC",
   "type": "commonjs",
   "dependencies": {
+    "axios": "^1.15.0",
     "cloudinary": "^2.9.0",
     "connect-flash": "^0.1.1",
+    "connect-mongo": "^6.0.0",
     "cookie-parser": "^1.4.7",
     "dotenv": "^17.3.1",
     "ejs": "^5.0.1",
